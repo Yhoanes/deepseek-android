@@ -108,6 +108,16 @@ with zipfile.ZipFile(apk, "r") as z:
         if actual != expected:
             sys.exit("[verify] FAIL runtime/%s sha256 mismatch: %s != %s" % (rel, actual, expected))
     print("[verify] runtime/manifest.json SHA-256 integrity ok (%d files)" % len(manifest["files"]))
+
+    # 5. Verify zero CRLF (\r\n) line endings in any packaged executable shebang script
+    for name in sorted(names):
+        if name.startswith(("assets/runtime/bin/", "assets/env/overlay/bin/", "assets/env/pkg/")):
+            raw = z.read(name)
+            if raw.startswith(b"#!") and b"\r" in raw.splitlines(True)[0]:
+                sys.exit("[verify] FAIL CRLF shebang detected in %s (would cause kernel execve ENOENT error=2)" % name)
+            if raw.startswith(b"#!") and b"\r\n" in raw:
+                sys.exit("[verify] FAIL CRLF line endings detected in script %s" % name)
+    print("[verify] runtime & env shebang scripts pure Unix LF ok")
 PY
 
 # Clean intermediate build scratch while preserving build/{lib,phases,tools}

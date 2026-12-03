@@ -15,7 +15,13 @@ public final class CoreLauncher {
         runtime.installCore();
         runtime.installEnvInBackground();
         File launchDir = runtime.getDefaultWorkspaceDir();
-        if (launchDir == null || !launchDir.isDirectory()) {
+        if (launchDir != null && !launchDir.isDirectory()) {
+            try {
+                launchDir.mkdirs();
+            } catch (Throwable ignored) {
+            }
+        }
+        if (launchDir == null || !launchDir.isDirectory() || !launchDir.canRead()) {
             launchDir = filesDir;
         }
         ProcessBuilder pb = new ProcessBuilder(runtime.coreCommand());

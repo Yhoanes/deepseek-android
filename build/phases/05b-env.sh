@@ -46,6 +46,20 @@ mkdir -p "$ENV_ASSETS/bootstrap" "$ENV_ASSETS/pkg" "$ENV_ASSETS/overlay"
 cp -r "$ENV_ROOT/pkg/."     "$ENV_ASSETS/pkg/"
 cp -r "$ENV_ROOT/overlay/." "$ENV_ASSETS/overlay/"
 
+# Guarantee Unix LF line endings on all staged shebang scripts in env/{pkg,overlay}
+python3 - "$ENV_ASSETS/pkg" "$ENV_ASSETS/overlay" <<'PY'
+import os, sys
+for base in sys.argv[1:]:
+    for dp, _, fns in os.walk(base):
+        for fn in fns:
+            p = os.path.join(dp, fn)
+            if not os.path.isfile(p) or os.path.islink(p):
+                continue
+            raw = open(p, "rb").read()
+            if raw.startswith(b"#!") and b"\r\n" in raw:
+                open(p, "wb").write(raw.replace(b"\r\n", b"\n"))
+PY
+
 BOOTSTRAP_STAGED="$ENV_ASSETS/bootstrap/bootstrap.tar.zst"
 if [ "$BOOTSTRAP_ZST" -eq 1 ]; then
     cp -f "$BOOTSTRAP_SRC" "$BOOTSTRAP_STAGED"
