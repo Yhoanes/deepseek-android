@@ -9,13 +9,13 @@
   <p><font color="#7d8590">Standalone <b>DeepSeek Harness Desktop (<code>@deepseek-ai/dsh v0.2.2-rc.5</code>)</b> autonomous coding IDE &amp; native <b>ARM64 Android</b> APK — created and engineered by <a href="https://github.com/Yhoanes"><b>Yhoanes</b></a> (zero PRoot, zero cloud relay, zero Gradle).</font></p>
 
   <p>
-    <code>v0.2.2-r4</code> &nbsp;&bull;&nbsp;
+    <code>v0.2.2-r5</code> &nbsp;&bull;&nbsp;
     <code>Android 9.0+ (API 28+)</code> &nbsp;&bull;&nbsp;
     <code>Direct Kernel execve() ARM64</code> &nbsp;&bull;&nbsp;
     <code>Native Rust Zstd Bootstrap (~2.5s)</code> &nbsp;&bull;&nbsp;
     <code>Native Rust ds-box v0.3.1</code> &nbsp;&bull;&nbsp;
-    <code>15 Native ARM64 MCP Plugins</code> &nbsp;&bull;&nbsp;
-    <code>ADB Bridge / Shizuku + Live OTA</code>
+    <code>17 Native ARM64 MCP Plugins</code> &nbsp;&bull;&nbsp;
+    <code>BiDi / RTL + Live OTA</code>
   </p>
 
 
@@ -39,7 +39,7 @@
 
 ## Architectural Overview
 
-**DeepSeek for Android (`v0.2.2-r4`)** brings the official **DeepSeek Harness Desktop (`@deepseek-ai/dsh`)** autonomous software engineering workspace directly to Android phones and tablets as a self-contained `91 MB` native APK (`com.ds.ide`).
+**DeepSeek for Android (`v0.2.2-r5`)** brings the official **DeepSeek Harness Desktop (`@deepseek-ai/dsh`)** autonomous software engineering workspace directly to Android phones and tablets as a self-contained `91 MB` native APK (`com.ds.ide`).
 
 Instead of slow `proot-distro` containers, emulated Linux VMs, or remote SSH wrappers, **DeepSeek for Android** executes directly on mobile silicon via Linux kernel `execve()`: combining a zero-dependency **Native Rust + Zstandard JNI bootstrap engine (`libds_bootstrap.so`)**, an isolated `Node.js v24.22.3 LTS` ARM64 runtime (`PT_INTERP` + `$ORIGIN` RPATH + persistent V8 `NODE_COMPILE_CACHE`), and a full **10-byte parity Android Bionic Linux userspace** (`/data/user/0/com.ds.ide/files/usr`) powered by **`ds-box v0.3.1`**.
 
@@ -76,7 +76,7 @@ flowchart LR
 | **PC-Parity DeepSeek PKCE OAuth & API Keys** | Full desktop onboarding parity (`DesktopOnboardingController`) supporting 1-click **DeepSeek Account** PKCE sign-in via Chrome Custom Tabs (`deepseek://oauth-success` instant foreground trampoline), API keys, and custom OpenAI/Anthropic-compatible models. |
 | **Capability-Hardened Security Architecture** | Non-exported internal activities, randomized native binding names, per-session 256-bit constant-time `bridgeAuthToken` verification across all mutating JS bridge calls, canonical path confinement, event-driven `inotify` (`FileObserver`) IPC queues (`0%` idle CPU polling), and a `2.5s` MIUI/HyperOS-safe `rish` watchdog. |
 | **Native Rust `ds-box v0.3.1` Userspace** | Multicall pure-Bionic ARM64 Rust toolkit providing 4-thread parallel `pkg` (`apt`), `ds-daemon` autonomous background scheduler, parallel SIMD `ds-fix-paths`, and native `ds-notify` Android notification tray integration. |
-| **1-Tap ARM64 Plugins & Live GitHub OTA** | Built-in **Android Native Plugins** hub inside **Plugins (`Complementos`)** hot-mounts native Rust MCP servers into `~/.dsh/cordis.patch.yml` via `dsh-hmr` with zero server restart, paired with automatic & manual **GitHub Releases OTA updates** signed with the dedicated production RSA-4096 certificate. |
+| **1-Tap ARM64 Plugins & Live GitHub OTA** | Built-in **Android Native Plugins** hub inside **Plugins (`Complementos` / `الإضافات`)** hot-mounts 17 native Rust MCP servers into `~/.dsh/cordis.patch.yml` via `dsh-hmr` with zero server restart, full BiDi/RTL Arabic writing & UI support, and automatic/manual **GitHub Releases OTA updates** signed with the dedicated production RSA-4096 certificate. |
 
 ---
 
@@ -94,6 +94,8 @@ Manage built-in agent loops, web search, shell limits, experimental **SenseVoice
 | **AGY Video Studio 3D (Rust)** | `v3.0.2` | 18 native Rust MCP tools + **Blender 5.0.0 Headless** (`Cycles` + `OpenImageDenoise`), `blender-3d-director` skill, 48 kHz Rust music/SFX DSP, `h264_mediacodec` 60 FPS GPU encode, CapCut & Shizuku. |
 | **PeakCut Pro: Live & AI Clipper** | `v1.0.0` | 12 native Rust MCP tools for hot live-stream clipping (YouTube, Twitch & Kick while live) & `9:16` Shorts with `auto_face` speaker tracking, Split-Screen, karaoke captions & offline `sherpa-onnx`. |
 | **Remotion Studio Android** | `v1.0.1` | 10 native Rust MCP tools + ported **Remotion `4.0.544`** engine (`musl` Rust compositor + Headless Chromium + `h264_mediacodec` GPU) to program and render 60 FPS React/TypeScript videos. |
+| **AGY Office Studio (Rust)** | `v1.0.0` | 12 native Rust MCP tools + `agy-office` CLI (`0` Python / `0` LibreOffice): offline **Word (`.docx` APA 7/IEEE/Vancouver + auditor)**, **Excel (`.xlsx` live formulas)**, **PowerPoint (`.pptx`)** & **PDF 1.4**. |
+| **AGY Device Hub (Rescue Bridge)** | `v1.0.0` | 14 native Rust MCP tools + `agy-hub` CLI: cross-device IT diagnostic & rescue hub for Windows/macOS/Linux PCs (LAN, Tailscale & USB Tethering), other Android phones via **USB-C OTG** / Wireless ADB, and UART. |
 | **Craft Anything + Ghidra** | `v0.5.0` | **335 native Rust MCP tools** (`<50 MB` RAM) for ELF/PE/Mach-O, APK/DEX, `.NET`/NativeAOT, WASM, ESP32/UF2, Godot `.pck`, Unity IL2CPP & GameCube/Wii `.dol` + on-demand ARM64 **Ghidra 12.1.4**. |
 | **CLI-Anything Studio & Hub** | `v1.0.0` | 10 native Rust MCP tools + `cli-hub v0.4.1` to browse/install **103+ agent-native CLIs** in `<3s`, run Capability Matrices, and scaffold/validate PEP 420 harnesses (`52/52` checks). |
 | **ARTEX Security Suite (3 Plugins)** | `v1.0.0` | **`artex-audit`** (Dual-Graph SQLite WAL + `127.0.0.1:8787` console), **`artex-recon`** (JS bundle/SPA RBAC/Shadow API recon), and **`artex-defense`** (Sigma, Suricata, MITRE ATT&CK v16 & host triage). |
@@ -132,14 +134,14 @@ Complete parity with DeepSeek Desktop's configuration architecture — **Account
 ## Installation & Building From Source
 
 ### Option A — Install Official Signed Release APK (OTA-Enabled)
-1. Download `DeepSeek-v0.2.2-r4.apk` from [**GitHub Releases**](https://github.com/Yhoanes/deepseek-android/releases/latest).
+1. Download `DeepSeek-v0.2.2-r5.apk` from [**GitHub Releases**](https://github.com/Yhoanes/deepseek-android/releases/latest).
 2. Install on your Android phone or tablet (future releases update seamlessly in-place via the built-in OTA updater):
    ```bash
    # Via ADB from PC:
-   adb install -r DeepSeek-v0.2.2-r4.apk
+   adb install -r DeepSeek-v0.2.2-r5.apk
 
    # Or on-device via AGY ADB Bridge / Shizuku:
-   rish -c "pm install -r /sdcard/Download/DeepSeek-v0.2.2-r4.apk"
+   rish -c "pm install -r /sdcard/Download/DeepSeek-v0.2.2-r5.apk"
    ```
 
 ### Option B — Gradle-Free Deterministic Build Pipeline
@@ -149,10 +151,10 @@ Complete parity with DeepSeek Desktop's configuration architecture — **Account
 git clone https://github.com/Yhoanes/deepseek-android.git
 cd deepseek-android
 
-# Release APK -> dist/DeepSeek-v0.2.2-r4.apk (package: com.ds.ide, port: 45187)
+# Release APK -> dist/DeepSeek-v0.2.2-r5.apk (package: com.ds.ide, port: 45187)
 bash build.sh
 
-# Side-by-Side Dev APK -> dist/DeepSeek-Dev-v0.2.2-r4.apk (package: com.ds.dev, port: 45188)
+# Side-by-Side Dev APK -> dist/DeepSeek-Dev-v0.2.2-r5.apk (package: com.ds.dev, port: 45188)
 bash build.sh --dev
 ```
 

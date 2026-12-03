@@ -587,9 +587,19 @@ public class MainActivity extends Activity
         handler.post(() -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                     && !android.os.Environment.isExternalStorageManager()) {
+                String sysLang = "";
+                try {
+                    sysLang = java.util.Locale.getDefault().getLanguage().toLowerCase(java.util.Locale.ROOT);
+                } catch (Throwable ignored) {
+                }
+                String storageMsg = sysLang.startsWith("ar")
+                        ? "يرجى تفعيل صلاحية الوصول إلى الملفات لفتح مجلدات الجهاز"
+                        : (sysLang.startsWith("es")
+                                ? "Activa acceso a archivos para abrir carpetas del dispositivo"
+                                : "Grant file access permission to open device folders");
                 android.widget.Toast.makeText(
                         this,
-                        "Activa acceso a archivos para abrir carpetas del dispositivo",
+                        storageMsg,
                         android.widget.Toast.LENGTH_LONG).show();
                 try {
                     Intent perm = new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);

@@ -407,17 +407,48 @@
     if (sig !== lastRenderedUpdateSig) {
       lastRenderedUpdateSig = sig;
       if (next.type === "ready" && prevType !== "ready") {
-        showToast(isSpanish()
-          ? "Actualización v" + (next.version || "") + " lista en Complementos"
-          : "Update v" + (next.version || "") + " ready in Plugins");
+        var uv = next.version || "";
+        showToast(tr(
+          "Actualización v" + uv + " lista en Complementos",
+          "Update v" + uv + " ready in Plugins",
+          "التحديث v" + uv + " جاهز في الإضافات"
+        ));
       }
       renderPluginsHubIfMounted();
     }
   };
 
+  function getUiLang() {
+    var docLang = ((document.documentElement && document.documentElement.lang) || "").toLowerCase().trim();
+    var navLang = "";
+    try {
+      if (Array.isArray(navigator.languages) && navigator.languages.length > 0) {
+        navLang = String(navigator.languages[0] || "").toLowerCase().trim();
+      }
+      if (!navLang) {
+        navLang = String(navigator.language || "").toLowerCase().trim();
+      }
+    } catch (_) {}
+    if (docLang.indexOf("ar") === 0) return "ar";
+    if (docLang.indexOf("es") === 0) return "es";
+    if ((!docLang || docLang.indexOf("en") === 0) && navLang.indexOf("ar") === 0) return "ar";
+    if (!docLang && navLang.indexOf("es") === 0) return "es";
+    return "en";
+  }
+
   function isSpanish() {
-    var lang = ((document.documentElement && document.documentElement.lang) || navigator.language || "").toLowerCase();
-    return lang.indexOf("es") === 0;
+    return getUiLang() === "es";
+  }
+
+  function isArabic() {
+    return getUiLang() === "ar";
+  }
+
+  function tr(esText, enText, arText) {
+    var l = getUiLang();
+    if (l === "ar" && arText) return arText;
+    if (l === "es") return esText;
+    return enText;
   }
 
   // Toast notification
@@ -509,8 +540,15 @@
       "  .ds-pm-row { align-items: flex-start; flex-wrap: wrap; gap: 10px; padding: 10px 8px; }",
       "  .ds-pm-icon { width: 40px; height: 40px; border-radius: 10px; }",
       "  .ds-pm-main { min-width: calc(100% - 54px); }",
-      "  .ds-pm-end { width: 100%; justify-content: flex-end; padding-left: 50px; }",
+      "  .ds-pm-end { width: 100%; justify-content: flex-end; padding-left: 50px; padding-inline-start: 50px; }",
+      "  #ds-agy-plugins-hub[dir='rtl'] .ds-pm-end { padding-left: 0; padding-right: 50px; }",
       "}",
+      /* BiDi / RTL support for Arabic, Hebrew & Persian prompts and chat markdown while isolating code/paths */
+      "textarea:not([dir]), input[type='text']:not(.ZuhsRW_pathInput):not([dir]), input:not([type]):not(.ZuhsRW_pathInput):not([dir]), [contenteditable='true']:not([dir]) { unicode-bidi: plaintext; text-align: start; }",
+      "#root p, #root li, #root blockquote, #root h1, #root h2, #root h3, #root h4, #root h5, #root h6 { unicode-bidi: plaintext; text-align: start; }",
+      "#root pre, #root code, #root kbd, #root samp, .xterm, .cm-editor, .monaco-editor, .ZuhsRW_pathInput { direction: ltr; unicode-bidi: isolate; }",
+      "#root pre code { unicode-bidi: normal; }",
+      ".ds-pm-switch { direction: ltr; }",
       ".ds-agy-btn {",
       "  height: 28px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500; cursor: pointer;",
       "  border: 0.5px solid var(--dsw-alias-border-l2, rgba(160,160,180,0.25));",
@@ -629,7 +667,7 @@
     btn.type = "button";
     btn.setAttribute("data-ds-android-picker", "1");
     btn.className = "ds-agy-btn primary";
-    btn.textContent = isSpanish() ? "Selector Android" : "Android Picker";
+    btn.textContent = tr("Selector Android", "Android Picker", "منتقي أندرويد");
     btn.addEventListener("click", function () {
       var cbId = registerCb("ds_dir_", 120000, function (pickedPath) {
         if (typeof pickedPath !== "string" || !pickedPath) return;
@@ -670,7 +708,7 @@
       }
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
-      showToast((isSpanish() ? "Ruta cargada: " : "Path loaded: ") + pickedPath);
+      showToast(tr("Ruta cargada: ", "Path loaded: ", "تم تحميل المسار: ") + pickedPath);
     } catch (_) {}
   }
 
@@ -684,6 +722,8 @@
     "agy-video-studio": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="2.5"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="2" y1="12" x2="22" y2="12"/></svg>',
     "peakcut": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>',
     "agy-remotion": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+    "agy-office-studio": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>',
+    "agy-device-hub": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14b8a6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="13" height="10" rx="2"/><rect x="17" y="9" width="5" height="11" rx="1.5"/><line x1="6" y1="17" x2="11" y2="17"/><line x1="8.5" y1="13" x2="8.5" y2="17"/></svg>',
     "cli-anything": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>',
     "artex-audit": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
     "artex-recon": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/><line x1="12" y1="3" x2="12" y2="7"/></svg>',
@@ -705,7 +745,7 @@
         cachedAppVersion = host.getAppVersion() || "";
       }
     } catch (_) {}
-    return cachedAppVersion || "0.2.2-r4";
+    return cachedAppVersion || "0.2.2-r5";
   }
 
   function loadCatalog() {
@@ -733,7 +773,7 @@
     return {};
   }
 
-  function buildAndroidSystemCard(es, upd) {
+  function buildAndroidSystemCard(upd) {
     var card = document.createElement("div");
     card.className = "ds-sys-card";
 
@@ -747,6 +787,7 @@
     otaTitle.className = "ds-sys-label";
     var verBadge = document.createElement("span");
     verBadge.className = "ds-pm-tag";
+    verBadge.dir = "ltr";
     verBadge.textContent = "v" + (upd.installedVersion || getInstalledAppVersion());
     otaTitle.appendChild(document.createTextNode("DeepSeek Android "));
     otaTitle.appendChild(verBadge);
@@ -755,26 +796,41 @@
     var otaSub = document.createElement("div");
     otaSub.className = "ds-sys-sub";
     var stType = (upd && upd.type) || "idle";
+    var uv = (upd && upd.version) || "";
     if (stType === "ready") {
-      otaSub.textContent = es
-        ? "Nueva versión v" + (upd.version || "") + " descargada y lista para instalar"
-        : "New release v" + (upd.version || "") + " downloaded and ready to install";
+      otaSub.textContent = tr(
+        "Nueva versión v" + uv + " descargada y lista para instalar",
+        "New release v" + uv + " downloaded and ready to install",
+        "تم تنزيل الإصدار الجديد v" + uv + " وهو جاهز للتثبيت"
+      );
     } else if (stType === "downloading" || stType === "available for download") {
       var dlPct = typeof upd.progress === "number" && upd.progress >= 0 ? upd.progress + "%" : "…";
-      otaSub.textContent = es
-        ? "Descargando actualización v" + (upd.version || "") + " (" + dlPct + ")"
-        : "Downloading update v" + (upd.version || "") + " (" + dlPct + ")";
+      otaSub.textContent = tr(
+        "Descargando actualización v" + uv + " (" + dlPct + ")",
+        "Downloading update v" + uv + " (" + dlPct + ")",
+        "جارٍ تنزيل التحديث v" + uv + " (" + dlPct + ")"
+      );
     } else if (stType === "checking for updates") {
-      otaSub.textContent = es ? "Comprobando lanzamientos en GitHub…" : "Checking GitHub Releases…";
+      otaSub.textContent = tr(
+        "Comprobando lanzamientos en GitHub…",
+        "Checking GitHub Releases…",
+        "جارٍ التحقق من إصدارات GitHub…"
+      );
     } else if (upd && upd.error) {
       otaSub.className = "ds-sys-sub err";
-      otaSub.textContent = (es ? "Error OTA: " : "OTA error: ") + upd.error;
+      otaSub.textContent = tr("Error OTA: ", "OTA error: ", "خطأ في التحديث: ") + upd.error;
     } else if (upd && upd.result === "up-to-date") {
-      otaSub.textContent = es ? "Estás en la versión más reciente" : "You are on the latest release";
+      otaSub.textContent = tr(
+        "Estás en la versión más reciente",
+        "You are on the latest release",
+        "أنت تستخدم أحدث إصدار"
+      );
     } else {
-      otaSub.textContent = es
-        ? "Actualizaciones OTA automáticas desde GitHub Releases"
-        : "Automatic OTA updates from GitHub Releases";
+      otaSub.textContent = tr(
+        "Actualizaciones OTA automáticas desde GitHub Releases",
+        "Automatic OTA updates from GitHub Releases",
+        "تحديثات هوائية تلقائية من إصدارات GitHub"
+      );
     }
     otaMeta.appendChild(otaSub);
     otaRow.appendChild(otaMeta);
@@ -783,9 +839,12 @@
       var installBtn = document.createElement("button");
       installBtn.type = "button";
       installBtn.className = "ds-agy-btn primary";
-      installBtn.textContent = es
-        ? "Instalar" + (upd.version ? " v" + upd.version : "")
-        : "Install" + (upd.version ? " v" + upd.version : "");
+      var verSuffix = uv ? " v" + uv : "";
+      installBtn.textContent = tr(
+        "Instalar" + verSuffix,
+        "Install" + verSuffix,
+        "تثبيت" + verSuffix
+      );
       installBtn.addEventListener("click", function () {
         try { getHost().applyAppUpdateAuth(BRIDGE_TOKEN); } catch (_) {}
       });
@@ -797,14 +856,14 @@
       dlBtn.disabled = true;
       dlBtn.textContent = typeof upd.progress === "number" && upd.progress >= 0
         ? upd.progress + "%"
-        : (es ? "Descargando…" : "Downloading…");
+        : tr("Descargando…", "Downloading…", "جارٍ التنزيل…");
       otaRow.appendChild(dlBtn);
     } else {
       var chkBtn = document.createElement("button");
       chkBtn.type = "button";
       chkBtn.className = "ds-agy-btn";
       chkBtn.disabled = stType === "checking for updates";
-      chkBtn.textContent = es ? "Buscar actualización" : "Check updates";
+      chkBtn.textContent = tr("Buscar actualización", "Check updates", "التحقق من التحديثات");
       chkBtn.addEventListener("click", function () {
         try { getHost().checkForAppUpdates(true); } catch (_) {}
       });
@@ -834,12 +893,18 @@
     oledMeta.className = "ds-sys-meta";
     var oledTitle = document.createElement("div");
     oledTitle.className = "ds-sys-label";
-    oledTitle.textContent = es ? "Modo Negro Puro (OLED)" : "Pure Black Mode (OLED)";
+    oledTitle.textContent = tr(
+      "Modo Negro Puro (OLED)",
+      "Pure Black Mode (OLED)",
+      "الوضع الأسود النقي (OLED)"
+    );
     var oledSub = document.createElement("div");
     oledSub.className = "ds-sys-sub";
-    oledSub.textContent = es
-      ? "Fondo #000000 en tema oscuro para ahorrar batería en pantallas AMOLED"
-      : "True #000000 dark surface for AMOLED power savings";
+    oledSub.textContent = tr(
+      "Fondo #000000 en tema oscuro para ahorrar batería en pantallas AMOLED",
+      "True #000000 dark surface for AMOLED power savings",
+      "خلفية سوداء #000000 حقيقية في الوضع الداكن لتوفير البطارية على شاشات AMOLED"
+    );
     oledMeta.appendChild(oledTitle);
     oledMeta.appendChild(oledSub);
     oledRow.appendChild(oledMeta);
@@ -882,20 +947,28 @@
       }
     }
 
-    var es = isSpanish();
+    var lang = getUiLang();
+    var es = lang === "es";
+    var ar = lang === "ar";
+    container.setAttribute("dir", ar ? "rtl" : "ltr");
+
     var upd = ensureUpdateStateHydrated();
     var catalog = loadCatalog();
     var installed = loadInstalledMap();
 
     container.innerHTML = "";
-    container.appendChild(buildAndroidSystemCard(es, upd));
+    container.appendChild(buildAndroidSystemCard(upd));
 
     var head = document.createElement("div");
     head.className = "ds-pm-head";
 
     var heading = document.createElement("h3");
     heading.className = "ds-pm-title";
-    heading.textContent = es ? "Complementos nativos Android" : "Android Native Plugins";
+    heading.textContent = tr(
+      "Complementos nativos Android",
+      "Android Native Plugins",
+      "إضافات أندرويد الأصلية"
+    );
     head.appendChild(heading);
 
     container.appendChild(head);
@@ -925,11 +998,13 @@
 
       var nameSpan = document.createElement("span");
       nameSpan.className = "ds-pm-name";
+      nameSpan.dir = "ltr";
       nameSpan.textContent = item.displayName || item.name;
       titleRow.appendChild(nameSpan);
 
       var tag = document.createElement("span");
       tag.className = "ds-pm-tag";
+      tag.dir = "ltr";
       tag.textContent = "ARM64 · v" + (item.version || "1.0.0");
       titleRow.appendChild(tag);
 
@@ -937,7 +1012,9 @@
 
       var desc = document.createElement("span");
       desc.className = "ds-pm-desc";
-      var descText = (es && item.descriptionEs) ? item.descriptionEs : (item.description || "");
+      var descText = (ar && item.descriptionAr)
+        ? item.descriptionAr
+        : ((es && item.descriptionEs) ? item.descriptionEs : (item.description || ""));
       desc.textContent = descText;
       desc.title = descText;
       main.appendChild(desc);
@@ -952,16 +1029,18 @@
         instBtn.type = "button";
         instBtn.className = "ds-agy-btn";
         instBtn.disabled = isBusy;
-        instBtn.textContent = isBusy ? (es ? "Instalando…" : "Installing…") : (es ? "Instalar" : "Install");
+        instBtn.textContent = isBusy
+          ? tr("Instalando…", "Installing…", "جارٍ التثبيت…")
+          : tr("Instalar", "Install", "تثبيت");
         instBtn.addEventListener("click", function () {
           busyPluginMap[item.name] = true;
           renderPluginsHubIfMounted();
           var cbId = registerCb("ds_plg_", 180000, function (res) {
             delete busyPluginMap[item.name];
             if (res && res.ok) {
-              showToast((item.displayName || item.name) + (es ? " instalado" : " installed"));
+              showToast((item.displayName || item.name) + tr(" instalado", " installed", " — تم التثبيت"));
             } else {
-              showToast((es ? "Error: " : "Failed: ") + ((res && res.error) || "unknown"));
+              showToast(tr("Error: ", "Failed: ", "فشل: ") + ((res && res.error) || "unknown"));
             }
             renderPluginsHubIfMounted();
           });
@@ -979,15 +1058,15 @@
         delBtn.type = "button";
         delBtn.className = "ds-agy-btn ghost-danger";
         delBtn.disabled = isBusy;
-        delBtn.title = es ? "Desinstalar" : "Uninstall";
-        delBtn.textContent = es ? "Quitar" : "Remove";
+        delBtn.title = tr("Desinstalar", "Uninstall", "إزالة التثبيت");
+        delBtn.textContent = tr("Quitar", "Remove", "إزالة");
         delBtn.addEventListener("click", function () {
           busyPluginMap[item.name] = true;
           renderPluginsHubIfMounted();
           var cbId = registerCb("ds_del_", 60000, function (res) {
             delete busyPluginMap[item.name];
             if (!res || res.error !== "timeout") {
-              showToast((item.displayName || item.name) + (es ? " quitado" : " removed"));
+              showToast((item.displayName || item.name) + tr(" quitado", " removed", " — تمت الإزالة"));
             }
             renderPluginsHubIfMounted();
           });
@@ -1030,6 +1109,21 @@
     container.appendChild(ul);
   }
 
+  function enhanceBidiInputs(evt) {
+    try {
+      if (evt && evt.target && evt.target.tagName === "TEXTAREA") {
+        if (!evt.target.hasAttribute("dir")) {
+          evt.target.setAttribute("dir", "auto");
+        }
+        return;
+      }
+      var areas = document.querySelectorAll("textarea:not([dir])");
+      for (var i = 0; i < areas.length; i++) {
+        areas[i].setAttribute("dir", "auto");
+      }
+    } catch (_) {}
+  }
+
   // 6. Lifecycle & zero-churn DOM observation (disconnects subtree observer after #root mounts)
   var domSyncTimer = null;
   var bootMountObs = null;
@@ -1043,6 +1137,7 @@
         bootMountObs = null;
       }
       syncTheme();
+      enhanceBidiInputs();
       enhanceDirectoryBrowserModal();
       if (document.querySelector("[data-plugin-panel]") && !document.getElementById("ds-agy-plugins-hub")) {
         renderPluginsHubIfMounted();
@@ -1054,6 +1149,7 @@
     injectMobileCss();
     applyOledStyle();
     updateVisualViewport();
+    enhanceBidiInputs();
     if (!checkRootMounted()) {
       try {
         bootMountObs = new MutationObserver(function () {
@@ -1083,6 +1179,7 @@
       }
     } catch (_) {}
 
+    document.addEventListener("focusin", enhanceBidiInputs, true);
     document.addEventListener("click", scheduleDomSync, true);
     window.addEventListener("popstate", scheduleDomSync);
     window.addEventListener("hashchange", scheduleDomSync);
