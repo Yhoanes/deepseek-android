@@ -1,0 +1,31 @@
+#!/system/bin/sh
+RBIN="$(cd "$(dirname "$0")" && pwd)"
+RT="$(cd "$RBIN/.." && pwd)"
+FILES_DIR="$(cd "$RT/.." && pwd)"
+unset LD_LIBRARY_PATH
+unset LD_PRELOAD
+if ! grep -q "atomics" /proc/cpuinfo 2>/dev/null; then
+  if [ -f "$RT/lib/liblse_compat.so" ]; then
+    export LD_PRELOAD="$RT/lib/liblse_compat.so"
+  fi
+fi
+export HOME="${HOME:-$FILES_DIR}"
+export PREFIX="${PREFIX:-$FILES_DIR/usr}"
+export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+export PATH="$PREFIX/bin:$RBIN:${PATH:-/system/bin}"
+export SSL_CERT_FILE="${SSL_CERT_FILE:-$RT/certs/ca-certificates.crt}"
+export CURL_CA_BUNDLE="${CURL_CA_BUNDLE:-$RT/certs/ca-certificates.crt}"
+export GIT_SSL_CAINFO="${GIT_SSL_CAINFO:-$RT/certs/ca-certificates.crt}"
+export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$RT/certs/ca-certificates.crt}"
+export npm_config_package_import_method="${npm_config_package_import_method:-copy}"
+export npm_config_store_dir="${npm_config_store_dir:-$FILES_DIR/.pnpm-store}"
+export npm_config_cache_dir="${npm_config_cache_dir:-$FILES_DIR/.cache/pnpm}"
+export npm_config_update_notifier="false"
+if [ -f "$RT/dsh-app/android-preload.mjs" ]; then
+  case "${NODE_OPTIONS:-}" in
+    *android-preload.mjs*) ;;
+    *) export NODE_OPTIONS="--import $RT/dsh-app/android-preload.mjs${NODE_OPTIONS:+ $NODE_OPTIONS}" ;;
+  esac
+fi
+mkdir -p "$TMPDIR" "$npm_config_store_dir" "$npm_config_cache_dir" 2>/dev/null || true
+exec "$RT/bin/node.elf" "$RT/dsh-app/pnpm/bin/pnpx.cjs" "$@"

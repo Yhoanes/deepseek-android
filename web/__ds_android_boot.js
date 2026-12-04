@@ -745,7 +745,7 @@
         cachedAppVersion = host.getAppVersion() || "";
       }
     } catch (_) {}
-    return cachedAppVersion || "0.2.2-r6";
+    return cachedAppVersion || "0.2.2-r7";
   }
 
   function loadCatalog() {

@@ -1,0 +1,97 @@
+#!/system/bin/sh
+# Fallback Git shim for DeepSeek for Android:
+# 1. Delegates immediately to full Bionic git ($PREFIX/bin/git) whenever installed.
+# 2. Resolves `git ls-remote <https://...>` natively over Git Smart HTTP using bundled
+#    Node.js so `pnpm add https://github.com/owner/repo` works out of the box on a
+#    fresh install before the user has run `pkg install git`.
+# 3. Auto-installs Bionic `git` via `$PREFIX/bin/pkg` on demand for full git commands.
+RBIN="$(cd "$(dirname "$0")" && pwd)"
+RT="$(cd "$RBIN/.." && pwd)"
+FILES_DIR="$(cd "$RT/.." && pwd)"
+PREFIX="${PREFIX:-$FILES_DIR/usr}"
+
+if [ -x "$PREFIX/bin/git" ]; then
+  export GIT_CONFIG_NOSYSTEM=1
+  export GIT_EXEC_PATH="${GIT_EXEC_PATH:-$PREFIX/libexec/git-core}"
+  export GIT_SSL_CAINFO="${GIT_SSL_CAINFO:-$RT/certs/ca-certificates.crt}"
+  exec "$PREFIX/bin/git" "$@"
+fi
+
+if [ "${1:-}" = "--version" ] || [ "${1:-}" = "version" ]; then
+  echo "git version 2.47.0 (deepseek-android-smart-http)"
+  exit 0
+fi
+
+if [ "${1:-}" = "ls-remote" ]; then
+  exec "$RBIN/node" - "$@" << 'JS'
+const http = require("node:http");
+const https = require("node:https");
+const args = process.argv.slice(2);
+let repoUrl = "";
+const wantedRefs = [];
+for (let i = 1; i < args.length; i++) {
+  const a = args[i];
+  if (a.startsWith("-")) continue;
+  if (!repoUrl) repoUrl = a;
+  else wantedRefs.push(a);
+}
+if (!repoUrl.startsWith("http://") && !repoUrl.startsWith("https://")) {
+  process.exit(128);
+}
+let clean = repoUrl.replace(/#.*$/, "").replace(/\/+$/, "");
+if (!clean.endsWith(".git")) clean += ".git";
+const infoUrl = clean + "/info/refs?service=git-upload-pack";
+
+function fetchRefs(url, redirects) {
+  if (redirects > 5) process.exit(128);
+  const client = url.startsWith("https:") ? https : http;
+  client.get(url, { headers: { "User-Agent": "git/2.47.0" } }, (res) => {
+    if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+      return fetchRefs(new URL(res.headers.location, url).toString(), redirects + 1);
+    }
+    if (res.statusCode !== 200) process.exit(128);
+    const chunks = [];
+    res.on("data", (c) => chunks.push(c));
+    res.on("end", () => {
+      const buf = Buffer.concat(chunks);
+      let pos = 0;
+      const lines = [];
+      while (pos + 4 <= buf.length) {
+        const hex = buf.slice(pos, pos + 4).toString("ascii");
+        const len = parseInt(hex, 16);
+        if (Number.isNaN(len)) break;
+        if (len === 0) { pos += 4; continue; }
+        const payload = buf.slice(pos + 4, pos + len).toString("utf8");
+        pos += len;
+        if (payload.startsWith("#")) continue;
+        const nulIdx = payload.indexOf("\0");
+        const cleanLine = (nulIdx >= 0 ? payload.slice(0, nulIdx) : payload).replace(/\r?\n$/, "");
+        const m = /^([0-9a-f]{40})\s+(\S+)$/.exec(cleanLine);
+        if (m) lines.push([m[1], m[2]]);
+      }
+      for (const [sha, ref] of lines) {
+        if (wantedRefs.length === 0 || wantedRefs.includes(ref)) {
+          process.stdout.write(`${sha}\t${ref}\n`);
+        }
+      }
+      process.exit(0);
+    });
+  }).on("error", () => process.exit(128));
+}
+fetchRefs(infoUrl, 0);
+JS
+fi
+
+if [ -x "$PREFIX/bin/pkg" ]; then
+  echo "[deepseek-android] Installing native Bionic git on demand..." >&2
+  PATH="$PREFIX/bin:$RBIN:/system/bin" HOME="$FILES_DIR" PREFIX="$PREFIX" "$PREFIX/bin/pkg" update >/dev/null 2>&1 || true
+  if PATH="$PREFIX/bin:$RBIN:/system/bin" HOME="$FILES_DIR" PREFIX="$PREFIX" "$PREFIX/bin/pkg" install git >/dev/null 2>&1 && [ -x "$PREFIX/bin/git" ]; then
+    export GIT_CONFIG_NOSYSTEM=1
+    export GIT_EXEC_PATH="$PREFIX/libexec/git-core"
+    export GIT_SSL_CAINFO="$RT/certs/ca-certificates.crt"
+    exec "$PREFIX/bin/git" "$@"
+  fi
+fi
+
+echo "git is not installed yet. Run 'pkg update && pkg install git' in Terminal." >&2
+exit 127

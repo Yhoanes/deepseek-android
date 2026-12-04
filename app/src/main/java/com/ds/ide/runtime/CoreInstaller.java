@@ -128,7 +128,7 @@ public final class CoreInstaller {
             if (!usrBin.isDirectory() && !usrBin.mkdirs()) {
                 return;
             }
-            for (String tool : new String[]{"dsh", "node", "xdg-user-dir"}) {
+            for (String tool : new String[]{"dsh", "node", "pnpm", "pnpx", "xdg-user-dir"}) {
                 File src = new File(runtimeBin, tool);
                 File dst = new File(usrBin, tool);
                 if (src.isFile()) {

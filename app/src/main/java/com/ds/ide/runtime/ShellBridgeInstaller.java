@@ -35,7 +35,7 @@ public final class ShellBridgeInstaller {
 
     private static final String[] SPECIAL_SHIMS = {
             "agy-node", "oc-node", "ds-node", "cc-node",
-            "dsh", "dsh-host", "node", "node.elf", "bwrap"
+            "dsh", "dsh-host", "node", "node.elf", "pnpm", "pnpx", "bwrap"
     };
 
     private static final String BRIDGE_MARKER = ".ds-bridges";

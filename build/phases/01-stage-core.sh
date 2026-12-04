@@ -54,6 +54,7 @@ required = {
     "lib/libutil.so.1",
     "dsh-app/android.patch.yml",
     "dsh-app/node_modules/@deepseek-ai/dsh/lib/bin.js",
+    "dsh-app/pnpm/bin/pnpm.cjs",
 }
 found = set()
 proc = subprocess.Popen(["zstd", "-dc", tzst], stdout=subprocess.PIPE)
