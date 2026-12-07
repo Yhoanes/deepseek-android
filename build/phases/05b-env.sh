@@ -112,7 +112,7 @@ os.replace(tmp_tzst, tzst)
 PY
 else
     for _tree in pkg overlay; do
-        diff -r "$ENV_ROOT/$_tree" "$ENV_ASSETS/$_tree" >/dev/null 2>&1 \
+        diff -r --strip-trailing-cr "$ENV_ROOT/$_tree" "$ENV_ASSETS/$_tree" >/dev/null 2>&1 \
             || die "invariant failed: assets/env/$_tree != $ENV_ROOT/$_tree"
     done
 fi

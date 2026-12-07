@@ -6,9 +6,14 @@
 need() { command -v "$1" >/dev/null 2>&1 || die "missing host tool: $1"; }
 
 check_tools() {
-    for t in aapt javac java zipalign apksigner zip unzip python3 sha256sum zstd rustc clang patchelf file mktemp; do
+    for t in aapt javac java zipalign apksigner zip unzip python3 sha256sum zstd file mktemp; do
         need "$t"
     done
+    if [ -z "${DS_PREBUILT_BOOTSTRAP:-}" ] || [ ! -f "${DS_PREBUILT_BOOTSTRAP:-}" ]; then
+        for t in rustc clang patchelf; do
+            need "$t"
+        done
+    fi
 
     [ -f "$CORE_SRC" ]                      || die "DeepSeek core archive not found: $CORE_SRC"
     [ -f "$CERTS_DIR/ca-certificates.crt" ] || die "CA bundle not found: $CERTS_DIR/ca-certificates.crt"

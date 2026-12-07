@@ -121,6 +121,13 @@ with zipfile.ZipFile(apk, "r") as z:
             if raw.startswith(b"#!") and b"\r\n" in raw:
                 sys.exit("[verify] FAIL CRLF line endings detected in script %s" % name)
     print("[verify] runtime & env shebang scripts pure Unix LF ok")
+
+    # 6. Verify symlink-safe runtime root resolution in symlinked core wrappers
+    for tool in ("pnpm", "pnpx", "node", "dsh", "dsh-host", "git"):
+        raw = z.read("assets/runtime/bin/" + tool).decode("utf-8")
+        if "readlink -f" not in raw or "../runtime/bin/node.elf" not in raw:
+            sys.exit("[verify] FAIL assets/runtime/bin/%s missing symlink-safe RT resolution" % tool)
+    print("[verify] symlink-safe runtime wrappers (pnpm/pnpx/node/dsh/dsh-host/git) ok")
 PY
 
 # Clean intermediate build scratch while preserving build/{lib,phases,tools}

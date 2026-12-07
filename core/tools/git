@@ -5,15 +5,37 @@
 #    Node.js so `pnpm add https://github.com/owner/repo` works out of the box on a
 #    fresh install before the user has run `pkg install git`.
 # 3. Auto-installs Bionic `git` via `$PREFIX/bin/pkg` on demand for full git commands.
-RBIN="$(cd "$(dirname "$0")" && pwd)"
-RT="$(cd "$RBIN/.." && pwd)"
-FILES_DIR="$(cd "$RT/.." && pwd)"
+unset LD_LIBRARY_PATH
+unset LD_PRELOAD
+SELF="$0"
+if [ -L "$SELF" ]; then
+  _REAL="$(/system/bin/readlink -f "$SELF" 2>/dev/null || readlink -f "$SELF" 2>/dev/null || true)"
+  [ -n "$_REAL" ] && SELF="$_REAL"
+fi
+RBIN="$(cd "$(dirname "$SELF")" && pwd -P)"
+RT="$(cd "$RBIN/.." && pwd -P)"
+if [ ! -x "$RT/bin/node.elf" ] && [ -x "$RT/../runtime/bin/node.elf" ]; then
+  RT="$(cd "$RT/../runtime" && pwd -P)"
+  RBIN="$RT/bin"
+fi
+FILES_DIR="$(cd "$RT/.." && pwd -P)"
 PREFIX="${PREFIX:-$FILES_DIR/usr}"
 
 if [ -x "$PREFIX/bin/git" ]; then
+  export PREFIX
+  export LD_LIBRARY_PATH="$PREFIX/lib"
+  if [ -f "$PREFIX/lib/libagy-go-dns.so" ] && [ -f "$PREFIX/lib/libtermux-exec.so" ]; then
+    export LD_PRELOAD="$PREFIX/lib/libagy-go-dns.so:$PREFIX/lib/libtermux-exec.so"
+  elif [ -f "$PREFIX/lib/libtermux-exec.so" ]; then
+    export LD_PRELOAD="$PREFIX/lib/libtermux-exec.so"
+  elif [ -f "$PREFIX/lib/libagy-go-dns.so" ]; then
+    export LD_PRELOAD="$PREFIX/lib/libagy-go-dns.so"
+  fi
   export GIT_CONFIG_NOSYSTEM=1
   export GIT_EXEC_PATH="${GIT_EXEC_PATH:-$PREFIX/libexec/git-core}"
   export GIT_SSL_CAINFO="${GIT_SSL_CAINFO:-$RT/certs/ca-certificates.crt}"
+  export SSL_CERT_FILE="${SSL_CERT_FILE:-$RT/certs/ca-certificates.crt}"
+  export CURL_CA_BUNDLE="${CURL_CA_BUNDLE:-$RT/certs/ca-certificates.crt}"
   exec "$PREFIX/bin/git" "$@"
 fi
 
@@ -84,8 +106,10 @@ fi
 
 if [ -x "$PREFIX/bin/pkg" ]; then
   echo "[deepseek-android] Installing native Bionic git on demand..." >&2
-  PATH="$PREFIX/bin:$RBIN:/system/bin" HOME="$FILES_DIR" PREFIX="$PREFIX" "$PREFIX/bin/pkg" update >/dev/null 2>&1 || true
-  if PATH="$PREFIX/bin:$RBIN:/system/bin" HOME="$FILES_DIR" PREFIX="$PREFIX" "$PREFIX/bin/pkg" install git >/dev/null 2>&1 && [ -x "$PREFIX/bin/git" ]; then
+  LD_LIBRARY_PATH="$PREFIX/lib" PATH="$PREFIX/bin:$RBIN:/system/bin" HOME="$FILES_DIR" PREFIX="$PREFIX" "$PREFIX/bin/pkg" update >/dev/null 2>&1 || true
+  if LD_LIBRARY_PATH="$PREFIX/lib" PATH="$PREFIX/bin:$RBIN:/system/bin" HOME="$FILES_DIR" PREFIX="$PREFIX" "$PREFIX/bin/pkg" install git >/dev/null 2>&1 && [ -x "$PREFIX/bin/git" ]; then
+    export PREFIX
+    export LD_LIBRARY_PATH="$PREFIX/lib"
     export GIT_CONFIG_NOSYSTEM=1
     export GIT_EXEC_PATH="$PREFIX/libexec/git-core"
     export GIT_SSL_CAINFO="$RT/certs/ca-certificates.crt"

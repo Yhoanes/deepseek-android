@@ -1,8 +1,17 @@
 #!/system/bin/sh
-RBIN="$(cd "$(dirname "$0")" && pwd)"
-RT="$(cd "$RBIN/.." && pwd)"
 unset LD_LIBRARY_PATH
 unset LD_PRELOAD
+SELF="$0"
+if [ -L "$SELF" ]; then
+  _REAL="$(/system/bin/readlink -f "$SELF" 2>/dev/null || readlink -f "$SELF" 2>/dev/null || true)"
+  [ -n "$_REAL" ] && SELF="$_REAL"
+fi
+RBIN="$(cd "$(dirname "$SELF")" && pwd -P)"
+RT="$(cd "$RBIN/.." && pwd -P)"
+if [ ! -x "$RT/bin/node.elf" ] && [ -x "$RT/../runtime/bin/node.elf" ]; then
+  RT="$(cd "$RT/../runtime" && pwd -P)"
+  RBIN="$RT/bin"
+fi
 if ! grep -q "atomics" /proc/cpuinfo 2>/dev/null; then
   if [ -f "$RT/lib/liblse_compat.so" ]; then
     export LD_PRELOAD="$RT/lib/liblse_compat.so"

@@ -12,6 +12,18 @@ JNI_SHIM_C="$RUST_BOOTSTRAP_DIR/src/jni_shim.c"
 RUST_LIB_RS="$RUST_BOOTSTRAP_DIR/src/lib.rs"
 
 [ -f "$PREBUILT_ZSTD" ] || die "prebuilt Bionic libzstd.so missing: $PREBUILT_ZSTD"
+
+STAGE_JNI="$STAGE_APK/lib/arm64-v8a"
+mkdir -p "$STAGE_JNI"
+
+if [ -n "${DS_PREBUILT_BOOTSTRAP:-}" ] && [ -f "$DS_PREBUILT_BOOTSTRAP" ]; then
+    log "  using prebuilt ARM64 libds_bootstrap.so: $DS_PREBUILT_BOOTSTRAP"
+    cp -f "$PREBUILT_ZSTD" "$STAGE_JNI/libzstd.so"
+    cp -f "$DS_PREBUILT_BOOTSTRAP" "$STAGE_JNI/libds_bootstrap.so"
+    log "  staged lib/arm64-v8a/{libzstd.so,libds_bootstrap.so}"
+    return 0 2>/dev/null || true
+fi
+
 [ -f "$JNI_SHIM_C" ]    || die "jni_shim.c missing: $JNI_SHIM_C"
 [ -f "$RUST_LIB_RS" ]   || die "lib.rs missing: $RUST_LIB_RS"
 
